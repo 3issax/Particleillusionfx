@@ -2,13 +2,13 @@
 // Copyright (c) 2026. Provided as source; build/test in the target host before use.
 // OpenFX API headers are provided by AcademySoftwareFoundation/openfx (BSD-3-Clause).
 
-#define NOMINMAX
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <new>
-#include "ofxImageEffect.h"
+#include "ofxImage
+.h"
 #include "ofxParam.h"
 
 #if defined(_WIN32)
@@ -78,9 +78,9 @@ static OfxStatus describe(OfxImageEffectHandle effect) {
 }
 static OfxStatus describeContext(OfxImageEffectHandle effect) {
   OfxPropertySetHandle clip=nullptr;
-  if(gEffect->clipDefine(effect,kOfxImageEffectOutputClipName,&clip)!=kOfxStatOK)return kOfxStatErrFailed;
+  if(gEffect->clipDefine(effect,kOfxImageEffectOutputClipName,&clip)!=kOfxStatOK)return kOfxStatFailed;
   gProp->propSetString(clip,kOfxImageEffectPropSupportedComponents,0,kOfxImageComponentRGBA);
-  if(gEffect->clipDefine(effect,kOfxImageEffectSimpleSourceClipName,&clip)!=kOfxStatOK)return kOfxStatErrFailed;
+  if(gEffect->clipDefine(effect,kOfxImageEffectSimpleSourceClipName,&clip)!=kOfxStatOK)return kOfxStatFailed;
   gProp->propSetString(clip,kOfxImageEffectPropSupportedComponents,0,kOfxImageComponentRGBA);
 
   OfxParamSetHandle ps=nullptr; gEffect->getParamSet(effect,&ps);
