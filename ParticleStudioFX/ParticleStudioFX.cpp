@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
-#include "ofxImageEffect.h"
+#include "ofxImage.h"
 #include "ofxParam.h"
 
 #if defined(_WIN32)
@@ -129,9 +129,9 @@ static OfxStatus render(OfxImageEffectHandle effect,OfxPropertySetHandle inArgs)
   OfxStatus s=gEffect->clipGetImage(d->source,time,nullptr,&srcImg); if(s!=kOfxStatOK||!srcImg)return kOfxStatFailed;
   s=gEffect->clipGetImage(d->output,time,nullptr,&dstImg); if(s!=kOfxStatOK||!dstImg){gEffect->clipReleaseImage(srcImg);return kOfxStatFailed;}
   void *srcData=nullptr,*dstData=nullptr; int srcRB=0,dstRB=0; OfxRectI srcB,dstB;
-  gProp->propGetPointer(srcImg,kOfxImageEffectPropData,0,&srcData); gProp->propGetPointer(dstImg,kOfxImageEffectPropData,0,&dstData);
-  gProp->propGetInt(srcImg,kOfxImageEffectPropRowBytes,0,&srcRB); gProp->propGetInt(dstImg,kOfxImageEffectPropRowBytes,0,&dstRB);
-  gProp->propGetIntN(srcImg,kOfxImageEffectPropBounds,4,&srcB.x1); gProp->propGetIntN(dstImg,kOfxImageEffectPropBounds,4,&dstB.x1);
+  gProp->propGetPointer(srcImg,kOfxImagePropData,0,&srcData); gProp->propGetPointer(dstImg,kOfxImagePropData,0,&dstData);
+  gProp->propGetInt(srcImg,kOfxImagePropRowBytes,0,&srcRB); gProp->propGetInt(dstImg,kOfxImagePropRowBytes,0,&dstRB);
+  gProp->propGetIntN(srcImg,kOfxImagePropBounds,4,&srcB.x1); gProp->propGetIntN(dstImg,kOfxImagePropBounds,4,&dstB.x1);
   if(!srcData||!dstData){gEffect->clipReleaseImage(dstImg);gEffect->clipReleaseImage(srcImg);return kOfxStatFailed;}
   int x1=std::max(win.x1,dstB.x1), y1=std::max(win.y1,dstB.y1), x2=std::min(win.x2,dstB.x2), y2=std::min(win.y2,dstB.y2);
   x1=std::max(x1,srcB.x1); y1=std::max(y1,srcB.y1); x2=std::min(x2,srcB.x2); y2=std::min(y2,srcB.y2);
