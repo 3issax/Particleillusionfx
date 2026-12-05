@@ -1,37 +1,89 @@
 name: Build Particle Studio FX (Windows x64)
+
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Get OpenFX API headers
-        shell: pwsh
-        run: git clone --depth 1 https://github.com/AcademySoftwareFoundation/openfx.git openfx-sdk
-      - name: Configure
-        run: cmake -S ./ParticleStudioFX -B build -A x64 -DOFX_INCLUDE_DIR="${{ github.workspace }}/openfx-sdk/include"
-      - name: Build
-        run: cmake --build build --config Release
-      - name: Assemble OFX bundle
+      - name: Checkout Particle Studio FX
+        uses: actions/checkout@v4
+
+      - name: Install OpenFX SDK headers
         shell: pwsh
         run: |
-          $bundle = "dist\ParticleStudioFX.ofx.bundle\Contents\Win64"
-          New-Item -ItemType Directory -Force -Path $bundle | Out-Null
-          Copy-Item "build\Release\ParticleStudioFX.ofx" "$bundle\ParticleStudioFX.ofx"
+          git clone --depth 1 https://github.com/AcademySoftwareFoundation/openfx.git openfx-sdk
+          if (!(Test-Path "openfx-sdk/include/ofxImageEffect.h")) {
+            throw "OpenFX SDK headers were not found."
+          }
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          cmake -S ParticleStudioFX -B build -A x64 `
+            -DOFX_INCLUDE_DIR="${{ github.workspace }}/openfx-sdk/include"
+
+      - name: Build Release x64
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Package OFX bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $plugin = Get-ChildItem "build" -Filter "ParticleStudioFX.ofx" -Recurse -File |
+            Select-Object -First 1
+
+          if (!$plugin) {
+            throw "ParticleStudioFX.ofx was not produced by CMake."
+          }
+
+          $bundle = "dist/ParticleStudioFX.ofx.bundle"
+          $win64 = "$bundle/Contents/Win64"
+
+          New-Item -ItemType Directory -Force -Path $win64 | Out-Null
+          Copy-Item $plugin.FullName "$win64/ParticleStudioFX.ofx"
+
           @'
-          Particle Studio FX
-          OpenFX particle filter for Sony Vegas Pro 10 (experimental compatibility target).
-          '@ | Set-Content "dist\README.txt"
-if (Test-Path "INSTALL.bat") {
-    Copy-Item "INSTALL.bat" "dist\INSTALL.bat"
-} else {
-    Write-Host "INSTALL.bat not found; skipping optional installer."
-}
-end
-      - uses: actions/upload-artifact@v4
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key>
+            <string>ParticleStudioFX</string>
+            <key>CFBundleIdentifier</key>
+            <string>org.chatgpt.particles.ParticleStudioFX</string>
+            <key>CFBundleVersion</key>
+            <string>1.0</string>
+          </dict>
+          </plist>
+          '@ | Set-Content "$bundle/Contents/Info.plist" -Encoding UTF8
+
+          @'
+          @echo off
+          set "DEST=%ProgramFiles%\Common Files\OFX\Plugins"
+          if not exist "%DEST%" mkdir "%DEST%"
+          xcopy "%~dp0ParticleStudioFX.ofx.bundle" "%DEST%\ParticleStudioFX.ofx.bundle" /E /I /Y
+          echo Installation complete.
+          pause
+          '@ | Set-Content "dist/INSTALL.bat" -Encoding ASCII
+
+          Write-Host "Plugin packaged successfully."
+
+      - name: Upload Windows x64 artifact
+        uses: actions/upload-artifact@v4
         with:
           name: ParticleStudioFX-Windows-x64
-          path: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
