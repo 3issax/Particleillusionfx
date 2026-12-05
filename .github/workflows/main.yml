@@ -25,7 +25,11 @@ jobs:
           Particle Studio FX
           OpenFX particle filter for Sony Vegas Pro 10 (experimental compatibility target).
           '@ | Set-Content "dist\README.txt"
-          Copy-Item "INSTALL.bat" "dist\INSTALL.bat"
+if (Test-Path "INSTALL.bat") {
+    Copy-Item "INSTALL.bat" "dist\INSTALL.bat"
+} else {
+    Write-Host "INSTALL.bat not found; skipping optional installer."
+}
       - uses: actions/upload-artifact@v4
         with:
           name: ParticleStudioFX-Windows-x64
