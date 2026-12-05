@@ -7,8 +7,7 @@
 #include <cstdint>
 #include <cstring>
 #include <new>
-#include "ofxImage
-.h"
+#include "ofxImage.h"
 #include "ofxParam.h"
 
 #if defined(_WIN32)
