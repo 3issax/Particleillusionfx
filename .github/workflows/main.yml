@@ -1,0 +1,32 @@
+name: Build Particle Studio FX (Windows x64)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get OpenFX API headers
+        shell: pwsh
+        run: git clone --depth 1 https://github.com/AcademySoftwareFoundation/openfx.git openfx-sdk
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DOFX_INCLUDE_DIR="${{ github.workspace }}\openfx-sdk\include"
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Assemble OFX bundle
+        shell: pwsh
+        run: |
+          $bundle = "dist\ParticleStudioFX.ofx.bundle\Contents\Win64"
+          New-Item -ItemType Directory -Force -Path $bundle | Out-Null
+          Copy-Item "build\Release\ParticleStudioFX.ofx" "$bundle\ParticleStudioFX.ofx"
+          @'
+          Particle Studio FX
+          OpenFX particle filter for Sony Vegas Pro 10 (experimental compatibility target).
+          '@ | Set-Content "dist\README.txt"
+          Copy-Item "INSTALL.bat" "dist\INSTALL.bat"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ParticleStudioFX-Windows-x64
+          path: dist
