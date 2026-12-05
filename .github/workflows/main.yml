@@ -30,6 +30,7 @@ if (Test-Path "INSTALL.bat") {
 } else {
     Write-Host "INSTALL.bat not found; skipping optional installer."
 }
+end
       - uses: actions/upload-artifact@v4
         with:
           name: ParticleStudioFX-Windows-x64
